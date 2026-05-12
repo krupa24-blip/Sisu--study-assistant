@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Sisu — Your Knowledge Shell</title>
+<style>
+  /* ─── TOKENS ─────────────────────────────────────────── */
+  :root {
+    --matcha:   #ABBF9B;
+    --milk:     #E6E2D7;
+    --cream:    #E4CDB0;
+    --caramel:  #A2663C;
+    --coffee:   #3F1D0E;
+    --bg:       #E6E2D7;
+    --surface:  #F5F2EC;
+    --text:     #3F1D0E;
+    --subtext:  #A2663C;
+    --border:   #E4CDB0;
+    --card:     #FDFAF6;
+    --shadow:   rgba(63,29,14,.10);
+    --radius:   18px;
+    --font:     'Times New Roman', Times, serif;
+  }
+  [data-theme="dark"] {
+    --bg:      #1a0e07;
+    --surface: #2a1a0f;
+    --text:    #E6E2D7;
+    --subtext: #E4CDB0;
+    --border:  #3F1D0E;
+    --card:    #2f1d12;
+    --shadow:  rgba(0,0,0,.4);
+  }
+
+  /* ─── RESET ──────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-family: var(--font); background: var(--bg); color: var(--text); transition: background .4s, color .4s; }
+  body { min-height: 100vh; overflow-x: hidden; }
+
+  /* ─── SPLASH SCREEN ──────────────────────────────────── */
+  #splash {
+    position: fixed; inset: 0; z-index: 9999;
+    background: var(--coffee);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 18px;
+    transition: opacity .6s ease, transform .6s ease;
+  }
+  #splash.hide { opacity: 0; pointer-events: none; transform: scale(1.04); }
+
+  /* SVG shell canvas */
+  #shell-svg { width: 180px; height: 180px; }
+
+  .splash-title {
+    font-size: 3.2rem;
+    font-weight: 700;
+    color: var(--cream);
+    letter-spacing: .08em;
+    opacity: 0;
+    transform: translateY(14px);
+    animation: fadeUp .7s ease forwards;
+    animation-delay: 2.6s;
+  }
+  .splash-tagline {
+    font-size: 1rem;
+    color: var(--matcha);
+    font-style: italic;
+    letter-spacing: .12em;
+    opacity: 0;
+    transform: translateY(10px);
+    animation: fadeUp .6s ease forwards;
+    animation-delay: 3s;
+  }
+  @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+
+  /* shell arc segments — drawn by JS */
+  .shell-arc { fill: none; stroke: var(--caramel); stroke-linecap: round; opacity: 0; }
+
+  /* ─── TOPBAR ─────────────────────────────────────────── */
+  #topbar {
+    position: sticky; top: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 32px;
+    background: var(--surface);
+    border-bottom: 1.5px solid var(--border);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 2px 16px var(--shadow);
+  }
+  .logo-mark { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+  .logo-mini-svg { width: 36px; height: 36px; }
+  .logo-name { font-size: 1.5rem; font-weight: 700; color: var(--caramel); letter-spacing: .06em; }
+  .logo-tagline-top { font-size: .68rem; color: var(--subtext); font-style: italic; display: block; margin-top: -4px; letter-spacing: .1em; }
+
+  .topbar-actions { display: flex; align-items: center; gap: 12px; }
+  .btn { font-family: var(--font); cursor: pointer; border: none; border-radius: 50px; font-size: .9rem; padding: 8px 22px; transition: all .2s; }
+  .btn-ghost { background: transparent; border: 1.5px solid var(--border); color: var(--text); }
+  .btn-ghost:hover { border-color: var(--caramel); color: var(--caramel); }
+  .btn-primary { background: var(--caramel); color: var(--milk); }
+  .btn-primary:hover { background: var(--coffee); }
+  .theme-toggle { background: var(--border); border: none; border-radius: 50%; width: 36px; height: 36px; cursor: pointer; font-size: 1.1rem; display: grid; place-items: center; transition: background .2s; }
+  .theme-toggle:hover { background: var(--cream); }
+
+  /* ─── HERO / UPLOAD ──────────────────────────────────── */
+  #hero {
+    min-height: calc(100vh - 66px);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 60px 24px;
+    gap: 0;
+  }
+  .hero-label {
+    font-size: .8rem; letter-spacing: .2em; text-transform: uppercase;
+    color: var(--subtext); margin-bottom: 14px;
+  }
+  .hero-title {
+    font-size: clamp(2.4rem, 6vw, 4rem);
+    font-weight: 700;
+    color: var(--text);
+    text-align: center;
+    line-height: 1.15;
+    margin-bottom: 10px;
+  }
+  .hero-sub {
+    font-size: 1.05rem; color: var(--subtext); text-align: center;
+    font-style: italic; margin-bottom: 48px;
+  }
+
+  /* Upload zone */
+  #upload-zone {
+    width: min(680px, 94vw);
+    border: 2.5px dashed var(--caramel);
+    border-radius: 28px;
+    background: var(--card);
+    padding: 56px 32px;
+    text-align: center;
+    cursor: pointer;
+    transition: all .25s;
+    position: relative;
+    box-shadow: 0 8px 40px var(--shadow);
+  }
+  #upload-zone:hover, #upload-zone.drag { border-color: var(--matcha); background: var(--surface); transform: translateY(-3px); box-shadow: 0 16px 50px var(--shadow); }
+  #upload-zone svg { width: 56px; height: 56px; margin-bottom: 16px; color: var(--caramel); }
+  #upload-zone h3 { font-size: 1.35rem; color: var(--text); margin-bottom: 8px; }
+  #upload-zone p { font-size: .9rem; color: var(--subtext); }
+  #file-input { display: none; }
+  .upload-chip { margin-top: 18px; display: inline-block; font-size: .78rem; background: var(--matcha); color: var(--coffee); border-radius: 50px; padding: 4px 14px; }
+
+  /* ─── FEATURE CARDS STRIP ────────────────────────────── */
+  #features {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 14px;
+    padding: 0 24px 60px;
+    max-width: 900px; margin: 0 auto;
+  }
+  .feat-card {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    width: 200px;
+    text-align: center;
+    cursor: pointer;
+    transition: all .22s;
+    box-shadow: 0 3px 14px var(--shadow);
+  }
+  .feat-card:hover { border-color: var(--caramel); transform: translateY(-5px); box-shadow: 0 12px 30px var(--shadow); }
+  .feat-card .icon { font-size: 1.9rem; margin-bottom: 10px; }
+  .feat-card h4 { font-size: 1rem; color: var(--text); margin-bottom: 4px; }
+  .feat-card p { font-size: .78rem; color: var(--subtext); }
+
+  /* ─── DASHBOARD (shown after upload) ─────────────────── */
+  #dashboard { display: none; padding: 32px 24px; max-width: 1100px; margin: 0 auto; }
+  #dashboard.visible { display: block; }
+
+  .tab-bar {
+    display: flex; gap: 8px; flex-wrap: wrap;
+    border-bottom: 1.5px solid var(--border);
+    margin-bottom: 28px; padding-bottom: 0;
+  }
+  .tab {
+    font-family: var(--font); font-size: .9rem;
+    padding: 10px 22px; border: none; background: transparent;
+    color: var(--subtext); cursor: pointer; border-radius: 12px 12px 0 0;
+    border: 1.5px solid transparent;
+    transition: all .2s;
+  }
+  .tab:hover { color: var(--caramel); }
+  .tab.active { background: var(--card); color: var(--caramel); border-color: var(--border); border-bottom-color: var(--card); position: relative; top: 1.5px; font-weight: 700; }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Flashcards */
+  .flashcard-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px,1fr)); gap: 16px; }
+  .flashcard {
+    background: var(--card); border: 1.5px solid var(--border);
+    border-radius: 16px; padding: 28px 20px; min-height: 160px;
+    cursor: pointer; perspective: 800px; transition: box-shadow .2s;
+  }
+  .flashcard:hover { box-shadow: 0 8px 28px var(--shadow); }
+  .fc-front { font-weight: 700; font-size: 1rem; color: var(--text); margin-bottom: 12px; }
+  .fc-back { font-size: .88rem; color: var(--subtext); font-style: italic; display: none; }
+  .flashcard.flipped .fc-back { display: block; }
+  .flashcard.flipped .fc-front { color: var(--caramel); }
+
+  /* Notes */
+  .notes-area { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 28px; }
+  .notes-area h3 { font-size: 1.2rem; margin-bottom: 14px; color: var(--caramel); }
+  .notes-area p { font-size: .92rem; line-height: 1.7; color: var(--text); }
+
+  /* MCQ */
+  .mcq-item { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 22px; margin-bottom: 16px; }
+  .mcq-q { font-weight: 700; font-size: 1rem; margin-bottom: 14px; color: var(--text); }
+  .mcq-options { display: flex; flex-direction: column; gap: 8px; }
+  .mcq-opt { font-family: var(--font); font-size: .88rem; padding: 10px 16px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--surface); cursor: pointer; transition: all .18s; text-align: left; color: var(--text); }
+  .mcq-opt:hover { border-color: var(--matcha); background: var(--milk); }
+  .mcq-opt.correct { background: #d4edda; border-color: #28a745; color: #155724; }
+  .mcq-opt.wrong { background: #f8d7da; border-color: #dc3545; color: #721c24; }
+
+  /* Mind Map placeholder */
+  .mindmap-wrap { background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 36px; text-align: center; }
+  #mindmap-canvas { width: 100%; height: 340px; border-radius: 12px; margin-top: 20px; }
+
+  /* Chat */
+  #chat-wrap { display: flex; flex-direction: column; height: 540px; background: var(--card); border: 1.5px solid var(--border); border-radius: 20px; overflow: hidden; }
+  #chat-messages { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+  .msg { max-width: 72%; padding: 12px 18px; border-radius: 18px; font-size: .92rem; line-height: 1.55; }
+  .msg.ai { background: var(--matcha); color: var(--coffee); align-self: flex-start; border-radius: 4px 18px 18px 18px; }
+  .msg.user { background: var(--caramel); color: var(--milk); align-self: flex-end; border-radius: 18px 4px 18px 18px; }
+  #chat-input-row { display: flex; gap: 10px; padding: 14px 20px; border-top: 1.5px solid var(--border); }
+  #chat-input { flex: 1; font-family: var(--font); font-size: .9rem; border: 1.5px solid var(--border); border-radius: 50px; padding: 10px 20px; background: var(--surface); color: var(--text); outline: none; }
+  #chat-input:focus { border-color: var(--caramel); }
+  #chat-send { background: var(--caramel); color: var(--milk); border: none; border-radius: 50%; width: 42px; height: 42px; font-size: 1.1rem; cursor: pointer; transition: background .18s; }
+  #chat-send:hover { background: var(--coffee); }
+
+  /* Sisu starfish avatar */
+  .sisu-avatar { width: 44px; height: 44px; background: var(--cream); border-radius: 50%; display: grid; place-items: center; font-size: 1.5rem; flex-shrink: 0; }
+
+  /* Schedule */
+  .schedule-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 8px; }
+  .day-col { background: var(--card); border: 1.5px solid var(--border); border-radius: 12px; padding: 12px 8px; }
+  .day-name { font-size: .75rem; font-weight: 700; text-transform: uppercase; color: var(--subtext); margin-bottom: 8px; text-align: center; }
+  .task-pill { font-size: .72rem; background: var(--matcha); color: var(--coffee); border-radius: 8px; padding: 5px 8px; margin-bottom: 5px; text-align: center; }
+
+  /* Focus mode overlay */
+  #focus-overlay {
+    display: none; position: fixed; inset: 0; z-index: 8888;
+    background: rgba(63,29,14,.97);
+    flex-direction: column; align-items: center; justify-content: center; gap: 24px;
+  }
+  #focus-overlay.on { display: flex; }
+  .focus-timer { font-size: 5rem; color: var(--cream); font-weight: 700; letter-spacing: .04em; }
+  .focus-label { font-size: 1.1rem; color: var(--matcha); font-style: italic; }
+
+  /* Section heading */
+  .sec-head { font-size: 1.4rem; color: var(--caramel); margin-bottom: 20px; display: flex; align-items: center; gap: 12px; }
+  .sec-head span { font-size: .8rem; font-weight: 400; color: var(--subtext); }
+
+  /* Pill badge */
+  .badge { font-size: .72rem; background: var(--cream); color: var(--coffee); border-radius: 50px; padding: 3px 12px; }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .schedule-grid { grid-template-columns: repeat(3,1fr); }
+    #topbar { padding: 12px 16px; }
+    .feat-card { width: 150px; }
+  }
+
+  /* Scroll bar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- ══════════════ SPLASH ══════════════ -->
+<div id="splash">
+  <!-- Animated shell SVG drawn by JS -->
+  <svg id="shell-svg" viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg"></svg>
+  <div class="splash-title">Sisu</div>
+  <div class="splash-tagline">Your Knowledge Shell</div>
+</div>
+
+<!-- ══════════════ TOPBAR ══════════════ -->
+<header id="topbar">
+  <a class="logo-mark" href="#">
+    <!-- mini shell logo -->
+    <svg class="logo-mini-svg" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="18" cy="18" r="16" fill="none" stroke="#A2663C" stroke-width="1.5"/>
+      <path d="M18 18 Q22 14 24 10" stroke="#A2663C" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M18 18 Q23 18 26 16" stroke="#A2663C" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M18 18 Q22 22 22 26" stroke="#A2663C" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M18 18 Q14 22 12 26" stroke="#A2663C" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M18 18 Q13 18 10 16" stroke="#A2663C" stroke-width="1.8" stroke-linecap="round"/>
+      <circle cx="18" cy="18" r="2.5" fill="#A2663C"/>
+    </svg>
+    <div>
+      <span class="logo-name">Sisu</span>
+      <span class="logo-tagline-top">Your Knowledge Shell</span>
+    </div>
+  </a>
+  <div class="topbar-actions">
+    <button class="btn btn-ghost" onclick="toggleFocus()">⏱ Focus Mode</button>
+    <button class="btn btn-ghost" onclick="openProfile()">👤 Profile</button>
+    <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">🌙</button>
+  </div>
+</header>
+
+<!-- ══════════════ HERO (pre-upload) ══════════════ -->
+<section id="hero">
+  <p class="hero-label">AI-powered study companion</p>
+  <h1 class="hero-title">Turn any PDF into<br/>mastery.</h1>
+  <p class="hero-sub">Upload handwritten notes or typed documents — Sisu does the rest.</p>
+
+  <div id="upload-zone" onclick="document.getElementById('file-input').click()"
+       ondragover="event.preventDefault();this.classList.add('drag')"
+       ondragleave="this.classList.remove('drag')"
+       ondrop="handleDrop(event)">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+      <path d="M12 16V4m0 0-4 4m4-4 4 4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M20 21H4a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1Z" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <h3>Drop your PDF here</h3>
+    <p>Typed text or handwritten notes • up to 1000 pages</p>
+    <span class="upload-chip">Supports OCR & Handwriting Recognition</span>
+    <input type="file" id="file-input" accept=".pdf" onchange="handleFile(this)"/>
+  </div>
+
+  <div id="features" style="margin-top:48px;">
+    <div class="feat-card" onclick="showDashboard('flashcards')">
+      <div class="icon">🃏</div>
+      <h4>Flashcards</h4>
+      <p>Smart study cards from your content</p>
+    </div>
+    <div class="feat-card" onclick="showDashboard('notes')">
+      <div class="icon">📝</div>
+      <h4>Notes</h4>
+      <p>Structured, clean study notes</p>
+    </div>
+    <div class="feat-card" onclick="showDashboard('summary')">
+      <div class="icon">📋</div>
+      <h4>Summary</h4>
+      <p>Short, sharp summaries</p>
+    </div>
+    <div class="feat-card" onclick="showDashboard('mindmap')">
+      <div class="icon">🗺️</div>
+      <h4>Mind Maps</h4>
+      <p>Visual concept mapping</p>
+    </div>
+    <div class="feat-card" onclick="showDashboard('mcq')">
+      <div class="icon">✅</div>
+      <h4>MCQs</h4>
+      <p>Practice tests & exam prep</p>
+    </div>
+    <div class="feat-card" onclick="showDashboard('chat')">
+      <div class="icon">🌟</div>
+      <h4>Sisu Chat</h4>
+      <p>Your AI starfish assistant</p>
+    </div>
+    <div class="feat-card" onclick="showDashboard('schedule')">
+      <div class="icon">🗓️</div>
+      <h4>Schedule</h4>
+      <p>Timetables & reminders</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ DASHBOARD ══════════════ -->
+<section id="dashboard">
+
+  <div class="tab-bar">
+    <button class="tab active" onclick="switchTab('flashcards',this)">🃏 Flashcards</button>
+    <button class="tab" onclick="switchTab('notes',this)">📝 Notes</button>
+    <button class="tab" onclick="switchTab('summary',this)">📋 Summary</button>
+    <button class="tab" onclick="switchTab('mindmap',this)">🗺️ Mind Map</button>
+    <button class="tab" onclick="switchTab('mcq',this)">✅ MCQs</button>
+    <button class="tab" onclick="switchTab('chat',this)">⭐ Sisu Chat</button>
+    <button class="tab" onclick="switchTab('schedule',this)">🗓️ Schedule</button>
+  </div>
+
+  <!-- FLASHCARDS -->
+  <div class="panel active" id="panel-flashcards">
+    <div class="sec-head">Flashcards <span class="badge">12 cards</span></div>
+    <div class="flashcard-grid" id="fc-grid"></div>
+  </div>
+
+  <!-- NOTES -->
+  <div class="panel" id="panel-notes">
+    <div class="sec-head">Study Notes</div>
+    <div class="notes-area">
+      <h3>Chapter 1: Introduction</h3>
+      <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Upload your PDF to generate real notes from your content.</p>
+      <br/>
+      <h3>Key Concepts</h3>
+      <p>• Concept one — detailed explanation goes here<br/>• Concept two — detailed explanation goes here<br/>• Concept three — detailed explanation goes here</p>
+    </div>
+  </div>
+
+  <!-- SUMMARY -->
+  <div class="panel" id="panel-summary">
+    <div class="sec-head">Summary</div>
+    <div class="notes-area">
+      <h3>📋 Document Overview</h3>
+      <p style="margin-top:12px;">Your uploaded document covers the following key areas. Upload a PDF to get a real AI-generated summary. This section will condense your entire document into digestible paragraphs, highlighting the most important exam-relevant information.</p>
+      <br/>
+      <div style="background:var(--cream);border-radius:12px;padding:16px;margin-top:8px;">
+        <strong>🎯 Frequently Asked Questions (Exam Prep)</strong>
+        <p style="margin-top:8px;font-size:.88rem;">1. What are the core principles of this subject?<br/>2. How do the concepts interrelate?<br/>3. What are the practical applications?</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MIND MAP -->
+  <div class="panel" id="panel-mindmap">
+    <div class="sec-head">Mind Map</div>
+    <div class="mindmap-wrap">
+      <p style="color:var(--subtext);font-style:italic;">Visual mind map generates after PDF upload</p>
+      <canvas id="mindmap-canvas"></canvas>
+    </div>
+  </div>
+
+  <!-- MCQ -->
+  <div class="panel" id="panel-mcq">
+    <div class="sec-head">Multiple Choice Questions <span class="badge">10 questions</span></div>
+    <div id="mcq-list"></div>
+  </div>
+
+  <!-- CHAT -->
+  <div class="panel" id="panel-chat">
+    <div class="sec-head">
+      <div class="sisu-avatar">⭐</div>
+      Sisu <span>your AI starfish companion</span>
+    </div>
+    <div id="chat-wrap">
+      <div id="chat-messages">
+        <div class="msg ai">Hey there! 🌟 I'm Sisu, your starfish study pal. Upload a PDF and ask me anything about it — I'm here to help you learn!</div>
+      </div>
+      <div id="chat-input-row">
+        <input type="text" id="chat-input" placeholder="Ask Sisu anything…" onkeydown="if(event.key==='Enter')sendChat()"/>
+        <button id="chat-send" onclick="sendChat()">➤</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCHEDULE -->
+  <div class="panel" id="panel-schedule">
+    <div class="sec-head">Study Schedule</div>
+    <div class="schedule-grid" id="schedule-grid"></div>
+    <div style="margin-top:24px;display:flex;gap:12px;flex-wrap:wrap;">
+      <button class="btn btn-primary" onclick="addTask()">+ Add Task</button>
+      <button class="btn btn-ghost" onclick="alert('🔔 Reminders will be sent 1 day before & on the day of deadlines!')">🔔 Set Reminders</button>
+    </div>
+  </div>
+
+</section>
+
+<!-- ══════════════ FOCUS OVERLAY ══════════════ -->
+<div id="focus-overlay">
+  <div style="font-size:2rem;">🐚</div>
+  <div class="focus-label">Focus Mode — Stay on track!</div>
+  <div class="focus-timer" id="focus-timer">25:00</div>
+  <div style="display:flex;gap:14px;">
+    <button class="btn btn-primary" onclick="startFocusTimer()">Start</button>
+    <button class="btn btn-ghost" style="color:var(--milk);border-color:var(--caramel);" onclick="toggleFocus()">Exit</button>
+  </div>
+  <div style="color:var(--subtext);font-size:.85rem;font-style:italic;margin-top:8px;">Distraction blocker active while in Focus Mode</div>
+</div>
+
+<!-- ══════════════ PROFILE MODAL ══════════════ -->
+<div id="profile-modal" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.5);backdrop-filter:blur(4px);align-items:center;justify-content:center;">
+  <div style="background:var(--card);border-radius:24px;padding:40px;width:min(420px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.3);">
+    <h2 style="color:var(--caramel);margin-bottom:6px;">Create Profile</h2>
+    <p style="color:var(--subtext);font-size:.88rem;margin-bottom:24px;font-style:italic;">Save your work across sessions</p>
+    <label style="font-size:.85rem;color:var(--subtext);">Name</label>
+    <input id="prof-name" type="text" placeholder="Your name" style="width:100%;font-family:var(--font);font-size:1rem;padding:10px 16px;border:1.5px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);margin:6px 0 16px;outline:none;"/>
+    <label style="font-size:.85rem;color:var(--subtext);">Age</label>
+    <input id="prof-age" type="number" placeholder="Your age" style="width:100%;font-family:var(--font);font-size:1rem;padding:10px 16px;border:1.5px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);margin:6px 0 24px;outline:none;"/>
+    <div style="display:flex;gap:10px;">
+      <button class="btn btn-primary" style="flex:1" onclick="saveProfile()">Save Profile</button>
+      <button class="btn btn-ghost" style="flex:1" onclick="closeProfile()">Maybe later</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════
+   SPLASH — SEASHELL ANIMATION
+═══════════════════════════════════════════ */
+(function buildShell() {
+  const svg = document.getElementById('shell-svg');
+  const cx = 90, cy = 95;
+  const totalArcs = 48;
+  const delay = 40; // ms per arc
+
+  // Fibonacci-like spiral: each arc sits on an expanding radius ring
+  // We draw arcs from centre outward
+  const arcs = [];
+
+  for (let i = 0; i < totalArcs; i++) {
+    const t = i / totalArcs; // 0→1
+    // Spiral radius grows outward
+    const r = 6 + t * 68;
+    // Angle marches around; inner arcs cluster, outer spread
+    const baseAngle = (i * 137.5 + 30) % 360; // golden angle offset
+    const rad = (baseAngle * Math.PI) / 180;
+
+    // Compute arc start point (on radius r at angle)
+    const px = cx + r * Math.cos(rad);
+    const py = cy + r * Math.sin(rad);
+
+    // Each "spoke" is a short curved line from inner radius to outer
+    const r2 = r + 8 + t * 12;
+    const qx = cx + r2 * Math.cos(rad + 0.18);
+    const qy = cy + r2 * Math.sin(rad + 0.18);
+
+    const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d', `M ${cx + (r-6)*Math.cos(rad)} ${cy + (r-6)*Math.sin(rad)} Q ${px} ${py} ${qx} ${qy}`);
+    path.setAttribute('fill','none');
+    path.setAttribute('stroke', i < 12 ? '#E4CDB0' : '#A2663C');
+    path.setAttribute('stroke-width', 2.5 + t * 2.5);
+    path.setAttribute('stroke-linecap','round');
+    path.style.opacity = '0';
+    path.style.transition = 'opacity .18s ease';
+    svg.appendChild(path);
+    arcs.push(path);
+  }
+
+  // Animate arcs in order, from center out
+  arcs.forEach((arc, i) => {
+    setTimeout(() => { arc.style.opacity = '1'; }, i * delay);
+  });
+
+  // After arcs done, flash and hide splash
+  const totalDuration = totalArcs * delay + 800;
+  setTimeout(() => {
+    // quick fade-out of individual arcs outward→in
+    arcs.forEach((arc, i) => {
+      setTimeout(() => { arc.style.opacity = '0'; }, (totalArcs - i) * 18);
+    });
+  }, totalDuration);
+
+  setTimeout(() => {
+    const splash = document.getElementById('splash');
+    splash.classList.add('hide');
+    setTimeout(() => { splash.style.display = 'none'; }, 700);
+  }, totalDuration + totalArcs * 18 + 500);
+})();
+
+/* ══════════════════════════════════════════
+   THEME TOGGLE
+═══════════════════════════════════════════ */
+function toggleTheme() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  document.querySelector('.theme-toggle').textContent = isDark ? '🌙' : '☀️';
+}
+
+/* ══════════════════════════════════════════
+   FILE UPLOAD
+═══════════════════════════════════════════ */
+function handleFile(input) {
+  if (input.files && input.files[0]) processUpload(input.files[0]);
+}
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('upload-zone').classList.remove('drag');
+  const file = e.dataTransfer.files[0];
+  if (file && file.type === 'application/pdf') processUpload(file);
+}
+function processUpload(file) {
+  const zone = document.getElementById('upload-zone');
+  zone.innerHTML = `<div style="font-size:2rem;">⏳</div><h3>Processing "${file.name}"</h3><p>Recognising text & handwriting…</p>`;
+  setTimeout(() => showDashboard('flashcards'), 1800);
+}
+function showDashboard(tab) {
+  document.getElementById('hero').style.display = 'none';
+  const db = document.getElementById('dashboard');
+  db.classList.add('visible');
+  // activate tab
+  document.querySelectorAll('.tab').forEach(t => {
+    if (t.textContent.toLowerCase().includes(tab.slice(0,4))) {
+      t.click();
+    }
+  });
+  setTimeout(() => db.scrollIntoView({behavior:'smooth'}), 100);
+}
+
+/* ══════════════════════════════════════════
+   TABS
+═══════════════════════════════════════════ */
+function switchTab(name, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('panel-' + name).classList.add('active');
+}
+
+/* ══════════════════════════════════════════
+   FLASHCARDS
+═══════════════════════════════════════════ */
+const cards = [
+  { q:'What is photosynthesis?', a:'The process by which plants convert sunlight into glucose using CO₂ and water.' },
+  { q:'Define osmosis.', a:'Movement of water through a semi-permeable membrane from low to high solute concentration.' },
+  { q:'What is Newton\'s 2nd Law?', a:'Force = Mass × Acceleration (F = ma).' },
+  { q:'What is mitosis?', a:'Cell division producing two genetically identical daughter cells.' },
+  { q:'Define entropy.', a:'A measure of disorder or randomness in a thermodynamic system.' },
+  { q:'What is Avogadro\'s number?', a:'6.022 × 10²³ — number of particles in one mole of a substance.' },
+];
+(function buildCards() {
+  const grid = document.getElementById('fc-grid');
+  cards.forEach(c => {
+    const div = document.createElement('div');
+    div.className = 'flashcard';
+    div.innerHTML = `<div class="fc-front">${c.q}</div><div class="fc-back">${c.a}</div><div style="font-size:.72rem;color:var(--subtext);margin-top:14px;">Tap to reveal</div>`;
+    div.onclick = () => { div.classList.toggle('flipped'); div.querySelector('div:last-child').textContent = div.classList.contains('flipped') ? 'Tap to hide' : 'Tap to reveal'; };
+    grid.appendChild(div);
+  });
+})();
+
+/* ══════════════════════════════════════════
+   MCQ
+═══════════════════════════════════════════ */
+const mcqs = [
+  { q:'Which organelle is the powerhouse of the cell?', opts:['Nucleus','Mitochondria','Ribosome','Golgi body'], correct:1 },
+  { q:'What gas do plants absorb during photosynthesis?', opts:['Oxygen','Nitrogen','Carbon Dioxide','Hydrogen'], correct:2 },
+  { q:'The unit of force in SI is:', opts:['Joule','Pascal','Newton','Watt'], correct:2 },
+];
+(function buildMCQ() {
+  const list = document.getElementById('mcq-list');
+  mcqs.forEach((m, qi) => {
+    const div = document.createElement('div');
+    div.className = 'mcq-item';
+    let optsHtml = m.opts.map((o,i) => `<button class="mcq-opt" onclick="checkMCQ(this,${qi},${i},${m.correct})">${String.fromCharCode(65+i)}. ${o}</button>`).join('');
+    div.innerHTML = `<div class="mcq-q">Q${qi+1}. ${m.q}</div><div class="mcq-options">${optsHtml}</div>`;
+    list.appendChild(div);
+  });
+})();
+function checkMCQ(btn, qi, chosen, correct) {
+  const opts = btn.parentElement.querySelectorAll('.mcq-opt');
+  opts.forEach((o,i) => { o.disabled = true; if(i===correct) o.classList.add('correct'); });
+  if (chosen !== correct) btn.classList.add('wrong');
+}
+
+/* ══════════════════════════════════════════
+   MIND MAP CANVAS
+═══════════════════════════════════════════ */
+(function drawMindMap() {
+  const canvas = document.getElementById('mindmap-canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = canvas.offsetWidth || 700;
+  canvas.height = 340;
+  const cx = canvas.width/2, cy = 170;
+  const nodes = [
+    { label:'Main Topic', x:cx, y:cy, r:36, fill:'#A2663C', tc:'#E6E2D7' },
+    { label:'Concept A', x:cx-180, y:cy-90, r:28, fill:'#ABBF9B', tc:'#3F1D0E' },
+    { label:'Concept B', x:cx+180, y:cy-90, r:28, fill:'#ABBF9B', tc:'#3F1D0E' },
+    { label:'Concept C', x:cx-180, y:cy+90, r:28, fill:'#E4CDB0', tc:'#3F1D0E' },
+    { label:'Concept D', x:cx+180, y:cy+90, r:28, fill:'#E4CDB0', tc:'#3F1D0E' },
+    { label:'Detail 1', x:cx-300, y:cy-60, r:20, fill:'#E6E2D7', tc:'#3F1D0E' },
+    { label:'Detail 2', x:cx+300, y:cy-60, r:20, fill:'#E6E2D7', tc:'#3F1D0E' },
+  ];
+  const edges = [[0,1],[0,2],[0,3],[0,4],[1,5],[2,6]];
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.strokeStyle='#A2663C'; ctx.lineWidth=2;
+  edges.forEach(([a,b]) => {
+    ctx.beginPath(); ctx.moveTo(nodes[a].x,nodes[a].y); ctx.lineTo(nodes[b].x,nodes[b].y); ctx.stroke();
+  });
+  nodes.forEach(n => {
+    ctx.beginPath(); ctx.arc(n.x,n.y,n.r,0,Math.PI*2); ctx.fillStyle=n.fill; ctx.fill();
+    ctx.strokeStyle='#A2663C'; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.fillStyle=n.tc; ctx.font=`bold ${n.r>25?13:11}px "Times New Roman"`;
+    ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(n.label,n.x,n.y);
+  });
+})();
+
+/* ══════════════════════════════════════════
+   CHAT — Sisu
+═══════════════════════════════════════════ */
+const sisuReplies = [
+  "Great question! 🌟 Let me think about that…",
+  "Based on your PDF, here's what I found…",
+  "That's a key concept! Here's a simpler way to think about it…",
+  "Excellent! Want me to make flashcards on this topic?",
+  "I'd recommend revisiting Chapter 3 for more context on that.",
+  "You're making great progress! Keep going 🐚",
+];
+function sendChat() {
+  const input = document.getElementById('chat-input');
+  const msg = input.value.trim();
+  if (!msg) return;
+  appendMsg(msg, 'user');
+  input.value = '';
+  setTimeout(() => {
+    const reply = sisuReplies[Math.floor(Math.random() * sisuReplies.length)];
+    appendMsg(reply, 'ai');
+  }, 700);
+}
+function appendMsg(text, type) {
+  const messages = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'msg ' + type;
+  div.textContent = text;
+  messages.appendChild(div);
+  messages.scrollTop = messages.scrollHeight;
+}
+
+/* ══════════════════════════════════════════
+   SCHEDULE
+═══════════════════════════════════════════ */
+const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const sampleTasks = [
+  [['Biology Notes','Math HW'],[]],
+  [[],['Physics Quiz']],
+  [['Essay Draft'],['Chemistry Lab']],
+  [[],[]],
+];
+(function buildSchedule() {
+  const grid = document.getElementById('schedule-grid');
+  days.forEach((day, i) => {
+    const col = document.createElement('div');
+    col.className = 'day-col';
+    col.innerHTML = `<div class="day-name">${day}</div>`;
+    (sampleTasks[Math.floor(i/2)] || [[]])[i%2]?.forEach(task => {
+      const pill = document.createElement('div');
+      pill.className = 'task-pill';
+      pill.textContent = task;
+      col.appendChild(pill);
+    });
+    grid.appendChild(col);
+  });
+})();
+function addTask() {
+  const task = prompt('Add a task (e.g. "Study Chapter 4"):');
+  const day = prompt('Which day? (Mon/Tue/Wed/Thu/Fri/Sat/Sun)');
+  if (!task || !day) return;
+  const cols = document.querySelectorAll('.day-col');
+  cols.forEach(col => {
+    if (col.querySelector('.day-name').textContent.toLowerCase() === day.toLowerCase().slice(0,3)) {
+      const pill = document.createElement('div');
+      pill.className = 'task-pill';
+      pill.textContent = task;
+      col.appendChild(pill);
+    }
+  });
+}
+
+/* ══════════════════════════════════════════
+   FOCUS MODE
+═══════════════════════════════════════════ */
+let focusInterval = null;
+let focusSeconds = 25 * 60;
+function toggleFocus() {
+  const overlay = document.getElementById('focus-overlay');
+  const on = overlay.classList.toggle('on');
+  if (!on && focusInterval) { clearInterval(focusInterval); focusInterval = null; focusSeconds = 25*60; updateTimerDisplay(); }
+}
+function startFocusTimer() {
+  if (focusInterval) return;
+  focusInterval = setInterval(() => {
+    focusSeconds--;
+    updateTimerDisplay();
+    if (focusSeconds <= 0) { clearInterval(focusInterval); alert('⏰ Focus session complete! Great work!'); toggleFocus(); }
+  }, 1000);
+}
+function updateTimerDisplay() {
+  const m = String(Math.floor(focusSeconds/60)).padStart(2,'0');
+  const s = String(focusSeconds%60).padStart(2,'0');
+  document.getElementById('focus-timer').textContent = `${m}:${s}`;
+}
+
+/* ══════════════════════════════════════════
+   PROFILE
+═══════════════════════════════════════════ */
+function openProfile() {
+  const m = document.getElementById('profile-modal');
+  m.style.display = 'flex';
+}
+function closeProfile() {
+  document.getElementById('profile-modal').style.display = 'none';
+}
+function saveProfile() {
+  const name = document.getElementById('prof-name').value.trim();
+  const age = document.getElementById('prof-age').value.trim();
+  if (!name) { alert('Please enter your name'); return; }
+  localStorage.setItem('sisu-profile', JSON.stringify({name, age}));
+  alert(`Welcome, ${name}! 🐚 Your profile has been saved.`);
+  closeProfile();
+}
+// Load profile on start
+(function loadProfile() {
+  try {
+    const p = JSON.parse(localStorage.getItem('sisu-profile'));
+    if (p && p.name) {
+      document.querySelector('.logo-name').textContent = `Sisu · Hi, ${p.name}!`;
+    }
+  } catch(e) {}
+})();
+</script>
+</body>
+</html>
