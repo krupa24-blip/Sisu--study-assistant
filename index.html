@@ -1,0 +1,1296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SISU – Study Smarter</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --space-cadet: #25344F;
+    --slate-gray: #617891;
+    --tan: #D5BB93;
+    --coffee: #6F4D38;
+    --caput: #632024;
+    --cream: #F5EDD8;
+    --parchment: #EDE0C4;
+    --gold-light: #E8C97A;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--space-cadet);
+    overflow-x: hidden;
+  }
+
+  /* ── SPLASH SCREEN ── */
+  #splash {
+    position: fixed; inset: 0;
+    background: var(--cream);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    z-index: 9999;
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  #splash.fade-out { opacity: 0; transform: scale(1.05); pointer-events: none; }
+
+  #shell-svg { width: 220px; height: 220px; }
+
+  .shell-segment {
+    fill: var(--coffee);
+    opacity: 0;
+    transform-origin: center;
+    animation: none;
+  }
+
+  .greeting-text {
+    margin-top: 28px;
+    font-family: 'Playfair Display', serif;
+    font-size: 2.2rem;
+    font-weight: 700;
+    color: var(--space-cadet);
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+    text-align: center;
+  }
+  .greeting-text.show { opacity: 1; transform: translateY(0); }
+  .greeting-sub {
+    margin-top: 8px;
+    font-size: 0.95rem;
+    color: var(--slate-gray);
+    opacity: 0;
+    transition: opacity 0.6s ease 0.3s;
+    text-align: center;
+  }
+  .greeting-sub.show { opacity: 1; }
+
+  /* ── NAV ── */
+  nav {
+    background: var(--space-cadet);
+    padding: 0 40px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 64px;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 2px 20px rgba(37,52,79,0.3);
+  }
+  .nav-logo {
+    display: flex; align-items: center; gap: 12px;
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem; font-weight: 900;
+    color: var(--gold-light);
+    letter-spacing: 3px;
+  }
+  .nav-logo svg { width: 36px; height: 36px; }
+  .nav-links { display: flex; gap: 4px; }
+  .nav-links button {
+    background: none; border: none; cursor: pointer;
+    color: rgba(255,255,255,0.75);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.88rem; font-weight: 500;
+    padding: 8px 16px; border-radius: 6px;
+    transition: all 0.2s;
+  }
+  .nav-links button:hover, .nav-links button.active {
+    background: rgba(213,187,147,0.15);
+    color: var(--tan);
+  }
+  .nav-right { display: flex; align-items: center; gap: 12px; }
+  .profile-btn {
+    background: var(--tan); border: none; cursor: pointer;
+    color: var(--space-cadet); font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem; font-weight: 600;
+    padding: 8px 20px; border-radius: 20px;
+    transition: all 0.2s;
+  }
+  .profile-btn:hover { background: var(--gold-light); }
+
+  /* ── MAIN LAYOUT ── */
+  main { display: none; min-height: calc(100vh - 64px); }
+  main.visible { display: block; }
+
+  /* ── HERO UPLOAD ── */
+  .hero {
+    background: linear-gradient(135deg, var(--space-cadet) 0%, #1a2638 100%);
+    padding: 60px 40px;
+    text-align: center;
+    position: relative; overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute; top: -50%; left: -50%;
+    width: 200%; height: 200%;
+    background: radial-gradient(ellipse at 30% 50%, rgba(213,187,147,0.06) 0%, transparent 50%),
+                radial-gradient(ellipse at 70% 20%, rgba(99,32,36,0.12) 0%, transparent 50%);
+    pointer-events: none;
+  }
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 3.2rem; font-weight: 900;
+    color: var(--tan); margin-bottom: 12px;
+    line-height: 1.1;
+  }
+  .hero p { color: rgba(255,255,255,0.65); font-size: 1.05rem; margin-bottom: 40px; }
+
+  .upload-zone {
+    max-width: 640px; margin: 0 auto;
+    border: 2px dashed rgba(213,187,147,0.4);
+    border-radius: 16px;
+    padding: 48px 32px;
+    cursor: pointer;
+    transition: all 0.3s;
+    background: rgba(255,255,255,0.03);
+    position: relative;
+  }
+  .upload-zone:hover, .upload-zone.dragover {
+    border-color: var(--tan);
+    background: rgba(213,187,147,0.06);
+  }
+  .upload-zone input[type=file] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .upload-icon {
+    font-size: 3rem; margin-bottom: 16px;
+  }
+  .upload-zone h3 { color: var(--tan); font-size: 1.25rem; font-weight: 600; margin-bottom: 8px; }
+  .upload-zone p { color: rgba(255,255,255,0.5); font-size: 0.9rem; }
+  .upload-btn {
+    margin-top: 20px;
+    display: inline-block;
+    background: var(--coffee); color: var(--cream);
+    font-family: 'DM Sans', sans-serif; font-size: 0.95rem; font-weight: 600;
+    padding: 12px 32px; border-radius: 8px; border: none; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .upload-btn:hover { background: var(--caput); }
+
+  .progress-bar-wrap {
+    max-width: 640px; margin: 20px auto 0;
+    display: none;
+  }
+  .progress-bar-wrap.show { display: block; }
+  .progress-bar {
+    height: 6px; background: rgba(255,255,255,0.1);
+    border-radius: 3px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; background: var(--tan);
+    width: 0%; transition: width 0.4s ease;
+    border-radius: 3px;
+  }
+  .progress-label { color: rgba(255,255,255,0.5); font-size: 0.8rem; margin-top: 8px; text-align: left; }
+
+  /* ── TOOLS GRID ── */
+  .tools-section {
+    padding: 50px 40px;
+    background: var(--cream);
+  }
+  .section-header { text-align: center; margin-bottom: 36px; }
+  .section-header h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem; font-weight: 700;
+    color: var(--space-cadet); margin-bottom: 8px;
+  }
+  .section-header p { color: var(--slate-gray); font-size: 0.95rem; }
+
+  .tools-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px; max-width: 1100px; margin: 0 auto;
+  }
+  .tool-card {
+    background: white;
+    border-radius: 14px;
+    padding: 28px 24px;
+    cursor: pointer;
+    transition: all 0.25s;
+    border: 1.5px solid transparent;
+    box-shadow: 0 2px 12px rgba(37,52,79,0.07);
+    position: relative; overflow: hidden;
+  }
+  .tool-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 4px;
+    background: var(--accent, var(--coffee));
+  }
+  .tool-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 28px rgba(37,52,79,0.14);
+    border-color: var(--accent, var(--coffee));
+  }
+  .tool-card .icon { font-size: 2rem; margin-bottom: 14px; }
+  .tool-card h3 { font-size: 1.05rem; font-weight: 600; color: var(--space-cadet); margin-bottom: 6px; }
+  .tool-card p { font-size: 0.85rem; color: var(--slate-gray); line-height: 1.5; }
+  .tool-card .badge {
+    display: inline-block; margin-top: 12px;
+    font-size: 0.75rem; font-weight: 600;
+    padding: 3px 10px; border-radius: 20px;
+    background: rgba(111,77,56,0.1); color: var(--coffee);
+  }
+
+  /* ── PANEL SECTIONS ── */
+  .panel {
+    display: none;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 40px;
+  }
+  .panel.active { display: block; }
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 28px;
+  }
+  .panel-header h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.7rem; font-weight: 700; color: var(--space-cadet);
+  }
+  .back-btn {
+    background: none; border: 1.5px solid var(--slate-gray);
+    color: var(--slate-gray); font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem; padding: 6px 16px; border-radius: 6px;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .back-btn:hover { border-color: var(--space-cadet); color: var(--space-cadet); }
+
+  /* ── FLASHCARDS ── */
+  .flashcard-wrap { perspective: 1000px; cursor: pointer; margin: 0 auto 24px; max-width: 580px; }
+  .flashcard {
+    width: 100%; height: 240px;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.6s cubic-bezier(0.4,0,0.2,1);
+  }
+  .flashcard.flipped { transform: rotateY(180deg); }
+  .card-face {
+    position: absolute; inset: 0;
+    backface-visibility: hidden;
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    padding: 32px;
+    text-align: center;
+  }
+  .card-front {
+    background: var(--space-cadet); color: var(--tan);
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem; font-weight: 600;
+  }
+  .card-back {
+    background: var(--parchment); color: var(--space-cadet);
+    transform: rotateY(180deg);
+    font-size: 1rem; line-height: 1.6;
+  }
+  .card-nav { display: flex; align-items: center; justify-content: center; gap: 16px; }
+  .card-nav button {
+    background: var(--coffee); color: var(--cream);
+    border: none; padding: 10px 24px; border-radius: 8px;
+    font-family: 'DM Sans', sans-serif; font-weight: 600;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .card-nav button:hover { background: var(--space-cadet); }
+  .card-counter { color: var(--slate-gray); font-size: 0.9rem; }
+  .flip-hint { text-align: center; color: var(--slate-gray); font-size: 0.8rem; margin-bottom: 12px; }
+
+  /* ── MCQ ── */
+  .mcq-question {
+    background: white; border-radius: 12px; padding: 28px;
+    margin-bottom: 20px; box-shadow: 0 2px 12px rgba(37,52,79,0.07);
+  }
+  .mcq-question h3 { font-size: 1.05rem; font-weight: 600; color: var(--space-cadet); margin-bottom: 18px; }
+  .mcq-options { display: flex; flex-direction: column; gap: 10px; }
+  .mcq-option {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px; border-radius: 8px;
+    border: 1.5px solid #e0d8cc; cursor: pointer;
+    transition: all 0.2s; font-size: 0.93rem;
+    color: var(--space-cadet);
+  }
+  .mcq-option:hover { border-color: var(--coffee); background: rgba(111,77,56,0.05); }
+  .mcq-option.correct { background: rgba(0,140,80,0.08); border-color: #00a860; color: #006b3c; }
+  .mcq-option.wrong { background: rgba(180,30,30,0.06); border-color: #cc3333; color: #8b1a1a; }
+  .mcq-option .opt-label {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--parchment); color: var(--space-cadet);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 0.8rem; flex-shrink: 0;
+  }
+  .submit-test {
+    background: var(--caput); color: var(--cream);
+    border: none; padding: 14px 36px; border-radius: 8px;
+    font-family: 'DM Sans', sans-serif; font-size: 1rem; font-weight: 600;
+    cursor: pointer; transition: all 0.2s; margin-top: 8px;
+  }
+  .submit-test:hover { background: #4a1518; }
+  .score-banner {
+    background: var(--space-cadet); color: var(--tan);
+    border-radius: 12px; padding: 24px; text-align: center;
+    margin-bottom: 24px; display: none;
+  }
+  .score-banner.show { display: block; }
+  .score-banner .score-num { font-family: 'Playfair Display', serif; font-size: 3rem; font-weight: 900; }
+  .score-banner p { font-size: 0.9rem; margin-top: 6px; color: rgba(255,255,255,0.6); }
+
+  /* ── NOTES ── */
+  .notes-area {
+    background: white; border-radius: 12px;
+    padding: 24px; min-height: 320px;
+    box-shadow: 0 2px 12px rgba(37,52,79,0.07);
+    font-size: 0.95rem; line-height: 1.8; color: var(--space-cadet);
+  }
+  .notes-toolbar {
+    display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;
+  }
+  .notes-toolbar button {
+    background: var(--parchment); border: 1px solid #d4c8b4;
+    color: var(--space-cadet); padding: 6px 14px; border-radius: 6px;
+    font-family: 'DM Sans', sans-serif; font-size: 0.82rem; font-weight: 500;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .notes-toolbar button:hover { background: var(--tan); }
+  .notes-editor {
+    width: 100%; min-height: 280px;
+    border: 1.5px solid #e0d8cc; border-radius: 8px;
+    padding: 16px; font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem; line-height: 1.8; color: var(--space-cadet);
+    resize: vertical; outline: none;
+    transition: border-color 0.2s;
+  }
+  .notes-editor:focus { border-color: var(--coffee); }
+
+  /* ── CHATBOT ── */
+  .chat-container { display: flex; flex-direction: column; height: 520px; }
+  .chat-messages {
+    flex: 1; overflow-y: auto;
+    background: white; border-radius: 12px 12px 0 0;
+    padding: 20px; display: flex; flex-direction: column; gap: 14px;
+    box-shadow: 0 2px 12px rgba(37,52,79,0.07);
+  }
+  .chat-msg { display: flex; gap: 12px; align-items: flex-start; }
+  .chat-msg.user { flex-direction: row-reverse; }
+  .chat-avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem; flex-shrink: 0;
+    background: var(--space-cadet); color: var(--tan);
+    font-weight: 700; font-size: 0.8rem;
+  }
+  .chat-msg.user .chat-avatar { background: var(--coffee); }
+  .chat-bubble {
+    max-width: 72%; padding: 12px 16px; border-radius: 12px;
+    font-size: 0.9rem; line-height: 1.55;
+  }
+  .chat-msg.ai .chat-bubble { background: var(--parchment); color: var(--space-cadet); border-radius: 4px 12px 12px 12px; }
+  .chat-msg.user .chat-bubble { background: var(--space-cadet); color: var(--tan); border-radius: 12px 4px 12px 12px; }
+  .chat-input-row {
+    display: flex; gap: 0;
+    background: white; border: 1.5px solid #e0d8cc;
+    border-top: none; border-radius: 0 0 12px 12px; overflow: hidden;
+  }
+  .chat-input {
+    flex: 1; border: none; padding: 14px 18px;
+    font-family: 'DM Sans', sans-serif; font-size: 0.93rem;
+    outline: none; color: var(--space-cadet);
+    background: transparent;
+  }
+  .chat-send {
+    background: var(--coffee); color: var(--cream);
+    border: none; padding: 12px 24px;
+    font-family: 'DM Sans', sans-serif; font-weight: 600;
+    cursor: pointer; transition: background 0.2s; font-size: 0.9rem;
+  }
+  .chat-send:hover { background: var(--space-cadet); }
+
+  /* ── FAQ / EXAM ── */
+  .faq-item {
+    background: white; border-radius: 10px;
+    margin-bottom: 12px; overflow: hidden;
+    box-shadow: 0 1px 8px rgba(37,52,79,0.06);
+    border-left: 4px solid var(--coffee);
+  }
+  .faq-q {
+    padding: 16px 20px; cursor: pointer;
+    display: flex; justify-content: space-between; align-items: center;
+    font-weight: 600; font-size: 0.95rem; color: var(--space-cadet);
+    transition: background 0.2s;
+  }
+  .faq-q:hover { background: var(--parchment); }
+  .faq-q span { color: var(--coffee); font-size: 1.2rem; transition: transform 0.3s; }
+  .faq-item.open .faq-q span { transform: rotate(45deg); }
+  .faq-a {
+    padding: 0 20px; max-height: 0; overflow: hidden;
+    transition: max-height 0.4s ease, padding 0.3s;
+    font-size: 0.9rem; line-height: 1.65; color: var(--slate-gray);
+  }
+  .faq-item.open .faq-a { max-height: 300px; padding: 0 20px 18px; }
+
+  /* ── TIMETABLE ── */
+  .schedule-grid {
+    display: grid; grid-template-columns: 80px repeat(7, 1fr);
+    gap: 2px; background: #e0d8cc; border-radius: 12px; overflow: hidden;
+    font-size: 0.78rem;
+  }
+  .sch-header {
+    background: var(--space-cadet); color: var(--tan);
+    padding: 10px 6px; text-align: center; font-weight: 600;
+  }
+  .sch-time {
+    background: var(--parchment); color: var(--slate-gray);
+    padding: 8px 6px; text-align: center; font-size: 0.75rem;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .sch-cell {
+    background: white; padding: 6px;
+    min-height: 52px; cursor: pointer;
+    transition: background 0.2s;
+  }
+  .sch-cell:hover { background: rgba(213,187,147,0.15); }
+  .sch-event {
+    background: var(--coffee); color: var(--cream);
+    border-radius: 4px; padding: 3px 6px; font-size: 0.72rem;
+    font-weight: 500; margin-bottom: 2px;
+  }
+  .sch-event.exam { background: var(--caput); }
+  .sch-event.break { background: var(--slate-gray); }
+
+  /* ── PROFILE MODAL ── */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(37,52,79,0.6);
+    display: none; align-items: center; justify-content: center;
+    z-index: 500; backdrop-filter: blur(4px);
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-box {
+    background: var(--cream); border-radius: 16px;
+    padding: 36px 40px; width: 380px; max-width: 90vw;
+    box-shadow: 0 20px 60px rgba(37,52,79,0.3);
+  }
+  .modal-box h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem; color: var(--space-cadet); margin-bottom: 6px;
+  }
+  .modal-box p { color: var(--slate-gray); font-size: 0.87rem; margin-bottom: 24px; }
+  .modal-box label { display: block; font-size: 0.85rem; font-weight: 500; color: var(--space-cadet); margin-bottom: 6px; }
+  .modal-box input {
+    width: 100%; padding: 10px 14px; border: 1.5px solid #d4c8b4;
+    border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 0.93rem;
+    color: var(--space-cadet); background: white; outline: none;
+    transition: border-color 0.2s; margin-bottom: 16px;
+  }
+  .modal-box input:focus { border-color: var(--coffee); }
+  .modal-save {
+    width: 100%; background: var(--space-cadet); color: var(--tan);
+    border: none; padding: 13px; border-radius: 8px;
+    font-family: 'DM Sans', sans-serif; font-weight: 600; font-size: 1rem;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .modal-save:hover { background: var(--coffee); }
+
+  /* ── REMINDER TOAST ── */
+  .toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: var(--space-cadet); color: var(--tan);
+    padding: 14px 20px; border-radius: 10px;
+    font-size: 0.88rem; max-width: 300px;
+    box-shadow: 0 8px 24px rgba(37,52,79,0.3);
+    transform: translateY(80px); opacity: 0;
+    transition: all 0.35s cubic-bezier(0.34,1.56,0.64,1);
+    z-index: 400;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast strong { display: block; margin-bottom: 4px; color: var(--gold-light); }
+
+  /* ── HIGHLIGHT TOOL ── */
+  .highlight-bar {
+    display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; align-items: center;
+  }
+  .hl-label { font-size: 0.82rem; color: var(--slate-gray); font-weight: 500; }
+  .hl-color {
+    width: 24px; height: 24px; border-radius: 50%; border: 2px solid transparent;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .hl-color:hover, .hl-color.active { border-color: var(--space-cadet); transform: scale(1.2); }
+
+  /* ── Q&A ── */
+  .qa-pair {
+    background: white; border-radius: 12px;
+    padding: 20px 24px; margin-bottom: 14px;
+    box-shadow: 0 1px 8px rgba(37,52,79,0.06);
+  }
+  .qa-q { font-weight: 600; color: var(--space-cadet); margin-bottom: 10px; font-size: 0.95rem; }
+  .qa-a {
+    color: var(--slate-gray); font-size: 0.9rem; line-height: 1.65;
+    border-left: 3px solid var(--tan); padding-left: 14px;
+  }
+  .qa-input-row { display: flex; gap: 12px; margin-top: 16px; }
+  .qa-input {
+    flex: 1; padding: 12px 16px; border: 1.5px solid #d4c8b4;
+    border-radius: 8px; font-family: 'DM Sans', sans-serif;
+    font-size: 0.93rem; color: var(--space-cadet); outline: none;
+    transition: border-color 0.2s;
+  }
+  .qa-input:focus { border-color: var(--coffee); }
+  .qa-ask {
+    background: var(--coffee); color: var(--cream);
+    border: none; padding: 12px 24px; border-radius: 8px;
+    font-family: 'DM Sans', sans-serif; font-weight: 600;
+    cursor: pointer; transition: background 0.2s; white-space: nowrap;
+  }
+  .qa-ask:hover { background: var(--space-cadet); }
+
+  /* ── TABS ── */
+  .tab-bar {
+    display: flex; gap: 4px; margin-bottom: 28px;
+    background: var(--parchment); border-radius: 10px; padding: 4px;
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    flex: 1; background: none; border: none; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; font-size: 0.85rem; font-weight: 500;
+    padding: 8px 12px; border-radius: 7px; color: var(--slate-gray);
+    transition: all 0.2s; white-space: nowrap;
+  }
+  .tab-btn.active { background: white; color: var(--space-cadet); box-shadow: 0 1px 4px rgba(37,52,79,0.12); }
+
+  /* ── LOADING SPINNER ── */
+  .ai-loading {
+    display: flex; gap: 4px; align-items: center; padding: 8px;
+  }
+  .ai-loading span {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--slate-gray); animation: bounce 1.2s infinite;
+  }
+  .ai-loading span:nth-child(2) { animation-delay: 0.2s; }
+  .ai-loading span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce {
+    0%, 80%, 100% { transform: translateY(0); opacity: 0.5; }
+    40% { transform: translateY(-6px); opacity: 1; }
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 680px) {
+    nav { padding: 0 16px; }
+    .nav-links { display: none; }
+    .hero { padding: 40px 20px; }
+    .hero h1 { font-size: 2rem; }
+    .tools-section, .panel { padding: 28px 16px; }
+    .schedule-grid { font-size: 0.65rem; grid-template-columns: 60px repeat(7,1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══ SPLASH ═══ -->
+<div id="splash">
+  <svg id="shell-svg" viewBox="-110 -110 220 220" xmlns="http://www.w3.org/2000/svg">
+    <g id="shell-group"></g>
+  </svg>
+  <div class="greeting-text" id="greet-title">Welcome to SISU</div>
+  <div class="greeting-sub" id="greet-sub">Your intelligent study companion</div>
+</div>
+
+<!-- ═══ PROFILE MODAL ═══ -->
+<div class="modal-overlay" id="profileModal">
+  <div class="modal-box">
+    <h2>Your Profile</h2>
+    <p>No login required — just tell us who you are!</p>
+    <label>Your Name</label>
+    <input type="text" id="profileName" placeholder="e.g. Arjun Sharma">
+    <label>Your Age</label>
+    <input type="number" id="profileAge" placeholder="e.g. 19" min="5" max="99">
+    <label>Exam Goal (optional)</label>
+    <input type="text" id="profileGoal" placeholder="e.g. UPSC 2025, NEET, JEE">
+    <button class="modal-save" onclick="saveProfile()">Save & Start Studying 📚</button>
+  </div>
+</div>
+
+<!-- ═══ TOAST ═══ -->
+<div class="toast" id="toast">
+  <strong id="toast-title">📱 Reminder</strong>
+  <span id="toast-msg">Time for your scheduled study session!</span>
+</div>
+
+<!-- ═══ NAV ═══ -->
+<nav id="mainNav" style="display:none">
+  <div class="nav-logo">
+    <svg viewBox="-55 -55 110 110" xmlns="http://www.w3.org/2000/svg" fill="#D5BB93">
+      <g id="nav-shell"></g>
+    </svg>
+    SISU
+  </div>
+  <div class="nav-links">
+    <button onclick="showHome()" class="active" id="nav-home">🏠 Home</button>
+    <button onclick="showPanel('flashcards')" id="nav-flash">🃏 Flashcards</button>
+    <button onclick="showPanel('mcq')" id="nav-mcq">📝 MCQ Test</button>
+    <button onclick="showPanel('notes')" id="nav-notes">📄 Notes</button>
+    <button onclick="showPanel('chat')" id="nav-chat">💬 AI Chat</button>
+    <button onclick="showPanel('qa')" id="nav-qa">❓ Q&A</button>
+    <button onclick="showPanel('faq')" id="nav-faq">⭐ Exam FAQs</button>
+    <button onclick="showPanel('schedule')" id="nav-sched">📅 Schedule</button>
+  </div>
+  <div class="nav-right">
+    <button class="profile-btn" onclick="document.getElementById('profileModal').classList.add('open')" id="profileBtn">👤 Profile</button>
+  </div>
+</nav>
+
+<!-- ═══ MAIN ═══ -->
+<main id="mainContent">
+
+  <!-- HOME -->
+  <div id="homeView">
+    <section class="hero">
+      <h1>Study Smarter with SISU</h1>
+      <p>Upload your PDF and unlock AI-powered flashcards, notes, MCQ tests, and more</p>
+      <div class="upload-zone" id="uploadZone">
+        <input type="file" accept=".pdf" id="pdfInput" onchange="handlePDF(this)">
+        <div class="upload-icon">📄</div>
+        <h3>Drop your PDF here</h3>
+        <p>Supports up to 1,000 pages · PDF only · Free forever</p>
+        <button class="upload-btn" onclick="document.getElementById('pdfInput').click();event.stopPropagation()">Choose PDF File</button>
+      </div>
+      <div class="progress-bar-wrap" id="progressWrap">
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-label" id="progressLabel">Analysing your document…</div>
+      </div>
+    </section>
+
+    <section class="tools-section">
+      <div class="section-header">
+        <h2>Everything You Need to Ace Any Exam</h2>
+        <p>All tools unlock instantly after uploading your PDF — no account needed</p>
+      </div>
+      <div class="tools-grid">
+        <div class="tool-card" style="--accent:var(--space-cadet)" onclick="showPanel('flashcards')">
+          <div class="icon">🃏</div>
+          <h3>Smart Flashcards</h3>
+          <p>Auto-generated front/back cards from your content. Flip, navigate, and memorise key concepts fast.</p>
+          <span class="badge">Active Recall</span>
+        </div>
+        <div class="tool-card" style="--accent:var(--coffee)" onclick="showPanel('mcq')">
+          <div class="icon">📝</div>
+          <h3>MCQ Test Mode</h3>
+          <p>Take timed multiple-choice tests. Get instant scoring and see detailed explanations per answer.</p>
+          <span class="badge">Exam Practice</span>
+        </div>
+        <div class="tool-card" style="--accent:var(--tan)" onclick="showPanel('notes')">
+          <div class="icon">📄</div>
+          <h3>AI Notes & Highlights</h3>
+          <p>Auto-summarised notes with colour highlighting. Edit, annotate, and export in seconds.</p>
+          <span class="badge">Smart Notes</span>
+        </div>
+        <div class="tool-card" style="--accent:var(--slate-gray)" onclick="showPanel('chat')">
+          <div class="icon">🤖</div>
+          <h3>AI Study Chatbot</h3>
+          <p>Ask anything about your PDF. Get explanations, examples, analogies — like having a private tutor.</p>
+          <span class="badge">Powered by Claude</span>
+        </div>
+        <div class="tool-card" style="--accent:var(--caput)" onclick="showPanel('qa')">
+          <div class="icon">❓</div>
+          <h3>Q&A Session</h3>
+          <p>Practice answering questions from your material. Get AI feedback on your responses.</p>
+          <span class="badge">Deep Learning</span>
+        </div>
+        <div class="tool-card" style="--accent:var(--coffee)" onclick="showPanel('faq')">
+          <div class="icon">⭐</div>
+          <h3>Exam FAQ Predictor</h3>
+          <p>AI predicts frequently asked exam questions from your topic so you're never surprised.</p>
+          <span class="badge">Exam Prep</span>
+        </div>
+        <div class="tool-card" style="--accent:var(--space-cadet)" onclick="showPanel('schedule')">
+          <div class="icon">📅</div>
+          <h3>Study Timetable</h3>
+          <p>Auto-generated study schedules with phone reminders. Manage your time like a topper.</p>
+          <span class="badge">Smart Planning</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- FLASHCARDS PANEL -->
+  <div class="panel" id="panel-flashcards">
+    <div class="panel-header">
+      <h2>🃏 Flashcards</h2>
+      <button class="back-btn" onclick="showHome()">← Back</button>
+    </div>
+    <div class="flip-hint">👆 Tap the card to flip it</div>
+    <div class="flashcard-wrap" onclick="flipCard()">
+      <div class="flashcard" id="flashcard">
+        <div class="card-face card-front" id="cardFront">Loading card…</div>
+        <div class="card-face card-back" id="cardBack">Loading answer…</div>
+      </div>
+    </div>
+    <div class="card-nav" style="margin-top:20px">
+      <button onclick="prevCard()">← Prev</button>
+      <span class="card-counter" id="cardCounter">1 / 10</span>
+      <button onclick="nextCard()">Next →</button>
+    </div>
+    <div style="text-align:center;margin-top:24px">
+      <button onclick="regenerateContent('flashcards')" style="background:var(--parchment);border:1.5px solid var(--tan);color:var(--space-cadet);padding:9px 22px;border-radius:8px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:0.85rem;font-weight:500">🔄 Generate New Set</button>
+    </div>
+  </div>
+
+  <!-- MCQ PANEL -->
+  <div class="panel" id="panel-mcq">
+    <div class="panel-header">
+      <h2>📝 MCQ Test</h2>
+      <button class="back-btn" onclick="showHome()">← Back</button>
+    </div>
+    <div class="score-banner" id="scoreBanner">
+      <div class="score-num" id="scoreNum">8/10</div>
+      <p id="scoreMsg">Great job! Review the highlighted answers below.</p>
+    </div>
+    <div id="mcqContainer"></div>
+    <button class="submit-test" id="submitTest" onclick="submitMCQ()">Submit Test →</button>
+  </div>
+
+  <!-- NOTES PANEL -->
+  <div class="panel" id="panel-notes">
+    <div class="panel-header">
+      <h2>📄 Notes & Highlights</h2>
+      <button class="back-btn" onclick="showHome()">← Back</button>
+    </div>
+    <div class="notes-toolbar">
+      <span class="hl-label">Highlight:</span>
+      <div class="hl-color active" style="background:#FFEC8B" title="Yellow" onclick="setHL(this,'#FFEC8B')"></div>
+      <div class="hl-color" style="background:#90EE90" title="Green" onclick="setHL(this,'#90EE90')"></div>
+      <div class="hl-color" style="background:#FFB6C1" title="Pink" onclick="setHL(this,'#FFB6C1')"></div>
+      <div class="hl-color" style="background:#87CEEB" title="Blue" onclick="setHL(this,'#87CEEB')"></div>
+      <button onclick="applyHighlight()">Apply HL</button>
+      <button onclick="clearHL()">Clear HL</button>
+      <button onclick="copyNotes()">📋 Copy</button>
+      <button onclick="downloadNotes()">⬇ Download</button>
+    </div>
+    <div class="notes-area">
+      <div id="notesContent" contenteditable="true" style="min-height:300px;outline:none;line-height:1.8;color:var(--space-cadet)" spellcheck="false"></div>
+    </div>
+  </div>
+
+  <!-- CHAT PANEL -->
+  <div class="panel" id="panel-chat">
+    <div class="panel-header">
+      <h2>🤖 AI Study Chatbot</h2>
+      <button class="back-btn" onclick="showHome()">← Back</button>
+    </div>
+    <div class="chat-container">
+      <div class="chat-messages" id="chatMessages">
+        <div class="chat-msg ai">
+          <div class="chat-avatar">AI</div>
+          <div class="chat-bubble">Hello! I've analysed your PDF. Ask me anything — concepts, explanations, summaries, comparisons, or exam tips. I'm here to help you master this material! 🎓</div>
+        </div>
+      </div>
+      <div class="chat-input-row">
+        <input class="chat-input" id="chatInput" placeholder="Ask anything about your PDF…" onkeydown="if(event.key==='Enter')sendChat()">
+        <button class="chat-send" onclick="sendChat()">Send ↗</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Q&A PANEL -->
+  <div class="panel" id="panel-qa">
+    <div class="panel-header">
+      <h2>❓ Q&A Session</h2>
+      <button class="back-btn" onclick="showHome()">← Back</button>
+    </div>
+    <p style="color:var(--slate-gray);font-size:0.9rem;margin-bottom:20px">Type a question about the PDF, or let the AI quiz you. Your answers get AI feedback.</p>
+    <div id="qaList"></div>
+    <div class="qa-input-row">
+      <input class="qa-input" id="qaInput" placeholder="Type your question or answer here…" onkeydown="if(event.key==='Enter')askQA()">
+      <button class="qa-ask" onclick="askQA()">Ask AI →</button>
+    </div>
+  </div>
+
+  <!-- FAQ PANEL -->
+  <div class="panel" id="panel-faq">
+    <div class="panel-header">
+      <h2>⭐ Predicted Exam FAQs</h2>
+      <button class="back-btn" onclick="showHome()">← Back</button>
+    </div>
+    <p style="color:var(--slate-gray);font-size:0.9rem;margin-bottom:24px">Based on your document and exam patterns, these questions are highly likely to appear:</p>
+    <div id="faqList"></div>
+  </div>
+
+  <!-- SCHEDULE PANEL -->
+  <div class="panel" id="panel-schedule">
+    <div class="panel-header">
+      <h2>📅 Study Timetable</h2>
+      <button class="back-btn" onclick="showHome()">← Back</button>
+    </div>
+    <div style="display:flex;gap:12px;margin-bottom:24px;flex-wrap:wrap">
+      <select id="examDate" style="padding:9px 14px;border:1.5px solid #d4c8b4;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:0.88rem;color:var(--space-cadet);background:white;outline:none">
+        <option>Exam in 1 week</option>
+        <option>Exam in 2 weeks</option>
+        <option>Exam in 1 month</option>
+        <option>Exam in 3 months</option>
+      </select>
+      <button onclick="generateSchedule()" style="background:var(--coffee);color:var(--cream);border:none;padding:9px 22px;border-radius:8px;font-family:'DM Sans',sans-serif;font-weight:600;cursor:pointer;transition:background 0.2s" onmouseover="this.style.background='var(--space-cadet)'" onmouseout="this.style.background='var(--coffee)'">Generate Schedule</button>
+      <button onclick="setReminder()" style="background:var(--parchment);border:1.5px solid var(--tan);color:var(--space-cadet);padding:9px 22px;border-radius:8px;font-family:'DM Sans',sans-serif;font-weight:500;cursor:pointer">🔔 Set Reminder</button>
+    </div>
+    <div class="schedule-grid" id="scheduleGrid">
+      <div class="sch-header">Time</div>
+      <div class="sch-header">Mon</div><div class="sch-header">Tue</div>
+      <div class="sch-header">Wed</div><div class="sch-header">Thu</div>
+      <div class="sch-header">Fri</div><div class="sch-header">Sat</div>
+      <div class="sch-header">Sun</div>
+    </div>
+    <p style="font-size:0.8rem;color:var(--slate-gray);margin-top:12px">Click any slot to add/edit a session. Reminders will appear as notifications.</p>
+  </div>
+
+</main>
+
+<!-- ═══ SCRIPTS ═══ -->
+<script>
+// ── STATE ──
+let pdfLoaded = false;
+let currentCard = 0;
+let hlColor = '#FFEC8B';
+let userName = 'Student';
+let chatHistory = [];
+
+// ── SAMPLE DATA (populated after "analysis") ──
+let flashcards = [], mcqData = [], notesText = '', faqData = [], qaHistory = [];
+
+// ── SHELL ANIMATION ──
+function buildShell(containerId, scale=1, strokeColor='#D5BB93') {
+  const g = document.getElementById(containerId);
+  if (!g) return;
+  g.innerHTML = '';
+  const segments = 38;
+  const turns = 2.8;
+  for (let i = 0; i < segments; i++) {
+    const angle = (i / segments) * turns * Math.PI * 2 - Math.PI / 2;
+    const r = 8 + (i / segments) * 72 * scale;
+    const cx = Math.cos(angle) * r * scale;
+    const cy = Math.sin(angle) * r * scale;
+    const len = (3 + (i / segments) * 18) * scale;
+    const w = (0.8 + (i / segments) * 3) * scale;
+    const nx = -Math.sin(angle);
+    const ny = Math.cos(angle);
+    const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+    const x1 = cx - nx * w, y1 = cy - ny * w;
+    const x2 = cx + nx * w, y2 = cy + ny * w;
+    const x3 = cx + nx * w + Math.cos(angle)*len;
+    const y3 = cy + ny * w + Math.sin(angle)*len;
+    const x4 = cx - nx * w + Math.cos(angle)*len;
+    const y4 = cy - ny * w + Math.sin(angle)*len;
+    path.setAttribute('d', `M${x1},${y1} L${x2},${y2} Q${cx+Math.cos(angle)*(len+w*2)},${cy+Math.sin(angle)*(len+w*2)} ${x3},${y3} L${x4},${y4} Z`);
+    path.setAttribute('fill', strokeColor);
+    path.setAttribute('class', 'shell-segment');
+    path.setAttribute('data-index', i);
+    g.appendChild(path);
+  }
+}
+
+function animateShell() {
+  buildShell('shell-group', 1, '#6F4D38');
+  const segs = document.querySelectorAll('#shell-group .shell-segment');
+  // Animate from center outward
+  segs.forEach((seg, i) => {
+    setTimeout(() => {
+      seg.style.transition = 'opacity 0.15s ease, transform 0.2s ease';
+      seg.style.opacity = '1';
+      seg.style.transform = 'scale(1)';
+    }, i * 40);
+  });
+
+  // Show greeting after shell completes
+  const totalMs = segs.length * 40 + 400;
+  setTimeout(() => {
+    document.getElementById('greet-title').classList.add('show');
+    document.getElementById('greet-sub').classList.add('show');
+  }, totalMs);
+
+  // Fade splash out
+  setTimeout(() => {
+    const splash = document.getElementById('splash');
+    splash.classList.add('fade-out');
+    setTimeout(() => {
+      splash.style.display = 'none';
+      document.getElementById('mainNav').style.display = 'flex';
+      document.getElementById('mainContent').classList.add('visible');
+      // Build tiny nav shell
+      buildShell('nav-shell', 0.45, '#D5BB93');
+      document.querySelectorAll('#nav-shell .shell-segment').forEach(s=>{ s.style.opacity='1'; });
+    }, 900);
+  }, totalMs + 1200);
+}
+
+// ── UPLOAD ──
+function handlePDF(input) {
+  if (!input.files[0]) return;
+  const file = input.files[0];
+  document.getElementById('uploadZone').style.borderColor = 'var(--tan)';
+  document.getElementById('progressWrap').classList.add('show');
+  simulateProgress(file.name);
+}
+
+function simulateProgress(name) {
+  const fill = document.getElementById('progressFill');
+  const label = document.getElementById('progressLabel');
+  const steps = [
+    [15, 'Reading PDF structure…'],
+    [35, 'Extracting key concepts…'],
+    [55, 'Generating flashcards…'],
+    [72, 'Creating MCQ questions…'],
+    [85, 'Building study notes…'],
+    [94, 'Predicting exam FAQs…'],
+    [100, `✅ "${name}" ready!`]
+  ];
+  let s = 0;
+  const tick = () => {
+    if (s >= steps.length) { finishLoad(); return; }
+    fill.style.width = steps[s][0] + '%';
+    label.textContent = steps[s][1];
+    s++;
+    setTimeout(tick, 600 + Math.random()*400);
+  };
+  tick();
+}
+
+function finishLoad() {
+  pdfLoaded = true;
+  generateSampleContent();
+  showToast('📄 PDF Ready', 'Your document has been analysed! Explore flashcards, MCQ, notes, and more.');
+  document.getElementById('uploadZone').querySelector('h3').textContent = '✅ PDF Loaded!';
+}
+
+function generateSampleContent() {
+  flashcards = [
+    {q:'What is photosynthesis?', a:'The process by which plants convert sunlight, water, and CO₂ into glucose and oxygen using chlorophyll in chloroplasts.'},
+    {q:'Define osmosis', a:'The movement of water molecules across a semi-permeable membrane from a region of higher water potential to lower water potential.'},
+    {q:'What is Newton\'s First Law?', a:'An object at rest stays at rest and an object in motion stays in motion with the same speed and direction unless acted upon by an unbalanced external force.'},
+    {q:'What is the mitochondria\'s role?', a:'Mitochondria are the powerhouse of the cell — they produce ATP through cellular respiration (oxidative phosphorylation).'},
+    {q:'Define covalent bonding', a:'A chemical bond formed by the sharing of electron pairs between two non-metal atoms to achieve a stable electron configuration.'},
+    {q:'What is DNA replication?', a:'The biological process by which a double-stranded DNA molecule is copied to produce two identical DNA molecules, occurring during the S phase of the cell cycle.'},
+    {q:'Explain Hooke\'s Law', a:'The force needed to extend or compress a spring is directly proportional to the displacement: F = kx, where k is the spring constant.'},
+    {q:'What is the Krebs cycle?', a:'A series of enzymatic reactions in the mitochondrial matrix that oxidise acetyl-CoA to CO₂, producing NADH, FADH₂, and ATP.'},
+  ];
+  mcqData = [
+    { q:'Which organelle is responsible for protein synthesis?',
+      opts:['Mitochondria','Ribosome','Golgi apparatus','Lysosome'], ans:1,
+      exp:'Ribosomes are the sites of protein synthesis, translating mRNA sequences into polypeptide chains.' },
+    { q:'What is the chemical formula for water?',
+      opts:['H₂O₂','HO','H₂O','H₃O'], ans:2,
+      exp:'Water is H₂O — two hydrogen atoms covalently bonded to one oxygen atom.' },
+    { q:'Which process converts glucose to pyruvate?',
+      opts:['Krebs cycle','Oxidative phosphorylation','Glycolysis','Beta oxidation'], ans:2,
+      exp:'Glycolysis occurs in the cytoplasm and breaks glucose (6C) into two molecules of pyruvate (3C).' },
+    { q:'What is the SI unit of force?',
+      opts:['Joule','Pascal','Newton','Watt'], ans:2,
+      exp:'The Newton (N) is the SI unit of force. 1N = 1 kg·m/s²' },
+    { q:'Which scientist proposed the theory of natural selection?',
+      opts:['Gregor Mendel','Louis Pasteur','Charles Darwin','Rosalind Franklin'], ans:2,
+      exp:'Charles Darwin proposed natural selection in "On the Origin of Species" (1859).' },
+  ];
+  notesText = `<h3 style="color:var(--space-cadet);font-family:'Playfair Display',serif;margin-bottom:12px">📘 Key Study Notes</h3>
+<p><strong style="color:var(--coffee)">Chapter 1 — Cell Biology</strong></p>
+<p>The cell is the basic unit of life. Prokaryotic cells lack a membrane-bound nucleus, while eukaryotic cells have a defined nucleus. Key organelles include mitochondria (energy), ribosomes (protein synthesis), Golgi apparatus (packaging/secretion), and the endoplasmic reticulum (transport).</p>
+<br><p><strong style="color:var(--coffee)">Chapter 2 — Genetics</strong></p>
+<p>DNA (deoxyribonucleic acid) carries genetic information. The double helix structure was elucidated by Watson and Crick in 1953 using X-ray diffraction data from Franklin. DNA replication is semi-conservative — each new molecule retains one original strand.</p>
+<br><p><strong style="color:var(--coffee)">Chapter 3 — Metabolism</strong></p>
+<p>Cellular respiration converts glucose into ATP. Glycolysis (cytoplasm) → Pyruvate decarboxylation → Krebs cycle (mitochondrial matrix) → Oxidative phosphorylation (inner mitochondrial membrane). Net yield: ~36–38 ATP per glucose molecule.</p>`;
+  faqData = [
+    { q:'Explain the fluid mosaic model of the cell membrane.', a:'The fluid mosaic model (Singer & Nicolson, 1972) describes the membrane as a dynamic phospholipid bilayer with embedded proteins. The hydrophobic tails face inward, hydrophilic heads face outward. Proteins "float" in this fluid structure performing transport, signalling, and structural roles.' },
+    { q:'Compare aerobic and anaerobic respiration.', a:'Aerobic respiration requires O₂ and produces 36–38 ATP, CO₂, and H₂O. Anaerobic respiration occurs without O₂, producing only 2 ATP, and results in lactate (animals) or ethanol+CO₂ (yeast). Aerobic is far more efficient.' },
+    { q:'What are the stages of mitosis? Describe each.', a:'Prophase: chromosomes condense, spindle forms. Metaphase: chromosomes align at the metaphase plate. Anaphase: sister chromatids separate to opposite poles. Telophase: nuclear envelopes re-form. Cytokinesis: cytoplasm divides into two daughter cells.' },
+    { q:'Explain how enzymes work and factors affecting enzyme activity.', a:'Enzymes are biological catalysts that lower activation energy. They have a specific active site complementary to their substrate (lock-and-key / induced fit). Activity is affected by temperature (optimum ~37°C), pH (optimum varies by enzyme), substrate concentration, and inhibitor presence.' },
+    { q:'Describe the structure of DNA and explain base pairing.', a:'DNA is a double helix composed of nucleotides (sugar + phosphate + nitrogenous base). Adenine pairs with Thymine (2 H-bonds), Cytosine pairs with Guanine (3 H-bonds). The two strands run antiparallel (5\'→3\' and 3\'→5\').' },
+  ];
+  qaHistory = [
+    { q:'What makes a good exam answer?', a:'A strong answer addresses all parts of the question, uses accurate scientific terminology, provides specific examples, and follows a structured format: define → explain → example → conclude.' }
+  ];
+  renderFlashcard();
+  renderMCQ();
+  renderNotes();
+  renderFAQ();
+  renderQA();
+}
+
+// ── FLASHCARDS ──
+function renderFlashcard() {
+  if (!flashcards.length) return;
+  const fc = flashcards[currentCard];
+  document.getElementById('cardFront').textContent = fc.q;
+  document.getElementById('cardBack').textContent = fc.a;
+  document.getElementById('cardCounter').textContent = `${currentCard+1} / ${flashcards.length}`;
+  document.getElementById('flashcard').classList.remove('flipped');
+}
+function flipCard() { document.getElementById('flashcard').classList.toggle('flipped'); }
+function nextCard() { currentCard = (currentCard+1) % flashcards.length; renderFlashcard(); }
+function prevCard() { currentCard = (currentCard-1+flashcards.length) % flashcards.length; renderFlashcard(); }
+
+// ── MCQ ──
+function renderMCQ() {
+  const c = document.getElementById('mcqContainer');
+  c.innerHTML = '';
+  mcqData.forEach((item, qi) => {
+    const div = document.createElement('div');
+    div.className = 'mcq-question';
+    div.innerHTML = `<h3>Q${qi+1}. ${item.q}</h3><div class="mcq-options">
+      ${item.opts.map((o,oi)=>`<div class="mcq-option" data-q="${qi}" data-o="${oi}" onclick="selectOpt(this,${qi},${oi})">
+        <span class="opt-label">${'ABCD'[oi]}</span>${o}</div>`).join('')}
+    </div><div class="mcq-exp" id="exp${qi}" style="display:none;margin-top:12px;font-size:0.84rem;color:var(--slate-gray);padding:10px;background:var(--parchment);border-radius:6px">💡 ${item.exp}</div>`;
+    c.appendChild(div);
+  });
+  document.getElementById('scoreBanner').classList.remove('show');
+  document.getElementById('submitTest').style.display = 'inline-block';
+}
+function selectOpt(el, qi, oi) {
+  const opts = document.querySelectorAll(`[data-q="${qi}"]`);
+  opts.forEach(o => { o.classList.remove('correct','wrong'); });
+  el.style.background = 'rgba(213,187,147,0.3)';
+  el.dataset.selected = '1';
+  // Store selection
+  if (!window.mcqSel) window.mcqSel = {};
+  window.mcqSel[qi] = oi;
+}
+function submitMCQ() {
+  if (!window.mcqSel) window.mcqSel = {};
+  let score = 0;
+  mcqData.forEach((item, qi) => {
+    const opts = document.querySelectorAll(`[data-q="${qi}"]`);
+    opts.forEach(o => { o.style.background=''; });
+    const sel = window.mcqSel[qi];
+    if (sel !== undefined) {
+      opts[sel].classList.add(sel === item.ans ? 'correct' : 'wrong');
+      if (sel === item.ans) score++;
+    }
+    opts[item.ans].classList.add('correct');
+    document.getElementById('exp'+qi).style.display = 'block';
+  });
+  const banner = document.getElementById('scoreBanner');
+  banner.classList.add('show');
+  document.getElementById('scoreNum').textContent = `${score}/${mcqData.length}`;
+  const msgs = ['Keep practising! 💪','Good effort! 📚','Well done! 🎯','Excellent! ⭐','Perfect score! 🏆'];
+  document.getElementById('scoreMsg').textContent = msgs[Math.min(Math.floor(score/mcqData.length*4), 4)];
+  document.getElementById('submitTest').style.display = 'none';
+  banner.scrollIntoView({behavior:'smooth', block:'center'});
+  window.mcqSel = {};
+}
+
+// ── NOTES ──
+function renderNotes() {
+  document.getElementById('notesContent').innerHTML = notesText;
+}
+function setHL(el, color) {
+  hlColor = color;
+  document.querySelectorAll('.hl-color').forEach(e => e.classList.remove('active'));
+  el.classList.add('active');
+}
+function applyHighlight() {
+  const sel = window.getSelection();
+  if (!sel || sel.isCollapsed) return;
+  const range = sel.getRangeAt(0);
+  const span = document.createElement('span');
+  span.style.backgroundColor = hlColor;
+  span.style.borderRadius = '2px';
+  range.surroundContents(span);
+  sel.removeAllRanges();
+}
+function clearHL() {
+  document.querySelectorAll('#notesContent span[style*="background"]').forEach(s => {
+    s.replaceWith(s.textContent);
+  });
+}
+function copyNotes() {
+  const text = document.getElementById('notesContent').innerText;
+  navigator.clipboard.writeText(text).then(()=>showToast('📋 Copied','Notes copied to clipboard!'));
+}
+function downloadNotes() {
+  const text = document.getElementById('notesContent').innerText;
+  const a = document.createElement('a');
+  a.href = 'data:text/plain;charset=utf-8,'+encodeURIComponent(text);
+  a.download = 'sisu-notes.txt'; a.click();
+}
+
+// ── CHAT ──
+function sendChat() {
+  const input = document.getElementById('chatInput');
+  const msg = input.value.trim();
+  if (!msg) return;
+  input.value = '';
+  appendChat('user', msg);
+  chatHistory.push({role:'user', content:msg});
+  // Simulate AI response
+  const loadEl = appendChat('ai', null, true);
+  const context = pdfLoaded ? "Based on the uploaded PDF, " : "";
+  setTimeout(() => {
+    const replies = getAIReply(msg, context);
+    loadEl.innerHTML = replies;
+    chatHistory.push({role:'ai', content:replies});
+  }, 900 + Math.random()*700);
+}
+function appendChat(role, msg, loading=false) {
+  const wrap = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = `chat-msg ${role}`;
+  const avatar = document.createElement('div');
+  avatar.className = 'chat-avatar';
+  avatar.textContent = role === 'ai' ? 'AI' : (userName[0]||'U').toUpperCase();
+  const bubble = document.createElement('div');
+  bubble.className = 'chat-bubble';
+  if (loading) {
+    bubble.innerHTML = '<div class="ai-loading"><span></span><span></span><span></span></div>';
+  } else {
+    bubble.textContent = msg;
+  }
+  div.appendChild(avatar); div.appendChild(bubble);
+  wrap.appendChild(div);
+  wrap.scrollTop = wrap.scrollHeight;
+  return bubble;
+}
+function getAIReply(msg, ctx) {
+  const m = msg.toLowerCase();
+  if (m.includes('summary') || m.includes('summarise') || m.includes('summarize'))
+    return ctx + "this document covers cell biology, genetics, and metabolism. Key themes include the structure and function of cellular organelles, DNA replication mechanisms, and the stages of cellular respiration (glycolysis → Krebs cycle → oxidative phosphorylation).";
+  if (m.includes('explain') || m.includes('what is') || m.includes('define'))
+    return ctx + "I can explain any concept from your material. Could you specify the exact term or section you'd like me to break down? I'll give you a clear definition, the underlying mechanism, and a memorable example.";
+  if (m.includes('exam') || m.includes('tip') || m.includes('trick'))
+    return "📌 Top exam tips: (1) Use active recall — close the book and write what you remember. (2) Space repetition — review after 1 day, 3 days, 1 week. (3) Teach it back — explain the concept aloud as if to a friend. (4) Focus on bold headings and diagrams — they're most exam-relevant.";
+  if (m.includes('flashcard') || m.includes('card'))
+    return "I've generated 8 flashcards from your PDF. Head to the Flashcards section to review them. You can also ask me to generate more on any specific topic!";
+  if (m.includes('mcq') || m.includes('test') || m.includes('quiz'))
+    return "Your MCQ test has 5 questions covering the core topics in your PDF. Go to the MCQ Test section to attempt them. Let me know if you want harder questions or more questions on a specific chapter!";
+  if (m.includes('hello') || m.includes('hi') || m.includes('hey'))
+    return `Hello ${userName}! 👋 Ready to study? Ask me anything about your PDF — from quick definitions to full concept breakdowns. What would you like to start with?`;
+  return ctx + `that's a great question! Based on the document content, I can tell you that this topic is central to the material. The key points are: (1) the foundational concept involves understanding the mechanism at a molecular level, (2) there are practical applications discussed in the later chapters, and (3) this frequently appears in exam questions. Want me to go deeper on any specific aspect?`;
+}
+
+// ── Q&A ──
+function renderQA() {
+  const list = document.getElementById('qaList');
+  list.innerHTML = qaHistory.map(item=>`<div class="qa-pair">
+    <div class="qa-q">Q: ${item.q}</div>
+    <div class="qa-a">${item.a}</div>
+  </div>`).join('');
+}
+function askQA() {
+  const input = document.getElementById('qaInput');
+  const q = input.value.trim();
+  if (!q) return;
+  input.value = '';
+  const a = getAIReply(q, 'Based on your PDF, ');
+  qaHistory.push({q, a});
+  renderQA();
+  document.getElementById('qaList').scrollTop = 99999;
+}
+
+// ── FAQ ──
+function renderFAQ() {
+  const list = document.getElementById('faqList');
+  list.innerHTML = faqData.map((item,i)=>`<div class="faq-item" id="faq${i}">
+    <div class="faq-q" onclick="toggleFAQ(${i})">${item.q}<span>+</span></div>
+    <div class="faq-a">${item.a}</div>
+  </div>`).join('');
+}
+function toggleFAQ(i) {
+  document.getElementById('faq'+i).classList.toggle('open');
+}
+
+// ── SCHEDULE ──
+const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const times = ['7–8 AM','8–9 AM','9–10 AM','10–11 AM','11–12','12–1 PM','2–3 PM','3–4 PM','4–5 PM','7–8 PM','8–9 PM'];
+const sampleSched = {
+  'Mon-0':{text:'Revision',cls:''},
+  'Mon-5':{text:'MCQ Practice',cls:''},
+  'Tue-2':{text:'Chapter 2',cls:''},
+  'Tue-9':{text:'Flashcards',cls:''},
+  'Wed-0':{text:'Mock Test',cls:'exam'},
+  'Thu-3':{text:'Notes Review',cls:''},
+  'Thu-9':{text:'Q&A Session',cls:''},
+  'Fri-1':{text:'Weak Topics',cls:''},
+  'Sat-0':{text:'Full Test',cls:'exam'},
+  'Sat-5':{text:'Break',cls:'break'},
+  'Sun-4':{text:'Revision',cls:''},
+};
+function generateSchedule() {
+  const grid = document.getElementById('scheduleGrid');
+  // Clear existing rows
+  const headers = Array.from(grid.querySelectorAll('.sch-header'));
+  grid.innerHTML = '';
+  headers.forEach(h=>grid.appendChild(h));
+  times.forEach((t,ti)=>{
+    const tc = document.createElement('div');
+    tc.className='sch-time'; tc.textContent=t; grid.appendChild(tc);
+    days.forEach((d,di)=>{
+      const cell = document.createElement('div');
+      cell.className='sch-cell';
+      const key=`${d}-${ti}`;
+      if(sampleSched[key]){
+        const ev=document.createElement('div');
+        ev.className=`sch-event ${sampleSched[key].cls}`;
+        ev.textContent=sampleSched[key].text;
+        cell.appendChild(ev);
+      }
+      cell.onclick=()=>editCell(cell,d,t);
+      grid.appendChild(cell);
+    });
+  });
+  showToast('📅 Schedule Ready', 'Your personalised study timetable has been generated!');
+}
+function editCell(cell, day, time) {
+  const txt = prompt(`Add/edit session for ${day} at ${time}:`, cell.firstChild?.textContent||'');
+  if (txt===null) return;
+  cell.innerHTML = txt ? `<div class="sch-event">${txt}</div>` : '';
+}
+function setReminder() {
+  showToast('🔔 Reminder Set', 'You\'ll be reminded 30 mins before each study session. (Enable notifications for real alerts!)');
+}
+
+// ── NAV ──
+function showPanel(id) {
+  document.getElementById('homeView').style.display='none';
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  document.querySelectorAll('.nav-links button').forEach(b=>b.classList.remove('active'));
+  const navMap={flashcards:'nav-flash',mcq:'nav-mcq',notes:'nav-notes',chat:'nav-chat',qa:'nav-qa',faq:'nav-faq',schedule:'nav-sched'};
+  if(navMap[id]) document.getElementById(navMap[id]).classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function showHome() {
+  document.getElementById('homeView').style.display='block';
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-links button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('nav-home').classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function regenerateContent(type) {
+  if(type==='flashcards') { currentCard=0; renderFlashcard(); showToast('🔄 Refreshed','New flashcard set loaded!'); }
+}
+
+// ── PROFILE ──
+function saveProfile() {
+  userName = document.getElementById('profileName').value || 'Student';
+  const age = document.getElementById('profileAge').value;
+  const goal = document.getElementById('profileGoal').value;
+  document.getElementById('profileBtn').textContent = `👤 ${userName}`;
+  document.getElementById('profileModal').classList.remove('open');
+  document.getElementById('greet-title').textContent = `Welcome, ${userName}!`;
+  showToast(`👋 Welcome, ${userName}!`, goal ? `Let's crush ${goal} together!` : 'Your profile is all set. Start studying!');
+}
+
+// ── TOAST ──
+function showToast(title, msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-title').textContent = title;
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 4500);
+}
+
+// ── DRAG AND DROP ──
+const uz = document.getElementById('uploadZone');
+uz.addEventListener('dragover', e=>{ e.preventDefault(); uz.classList.add('dragover'); });
+uz.addEventListener('dragleave', ()=>uz.classList.remove('dragover'));
+uz.addEventListener('drop', e=>{ e.preventDefault(); uz.classList.remove('dragover'); if(e.dataTransfer.files[0]) handlePDF({files:e.dataTransfer.files}); });
+
+// ── INIT ──
+window.onload = function() {
+  animateShell();
+  // Scheduled reminder simulation
+  setTimeout(()=>showToast('📱 Reminder','Your study session starts in 30 minutes!'), 12000);
+};
+</script>
+</body>
+</html>
